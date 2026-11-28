@@ -1,7 +1,7 @@
 // Checklist de requisitos de senha em tempo real (includes/requisitos_senha.html).
 // É só um guia: quem decide é o AUTH_PASSWORD_VALIDATORS do Django ao enviar.
 (function () {
-    const senha = document.getElementById('id_password1');
+    const senha = document.getElementById('id_password1') || document.getElementById('id_new_password1');
     const usuario = document.getElementById('id_username');
     const lista = document.getElementById('requisitosSenha');
     if (!senha || !lista) return;
@@ -18,7 +18,7 @@
         tamanho: (s) => s.length >= 8,
         numerica: (s) => s.length > 0 && !/^\d+$/.test(s),
         usuario: (s) => {
-            const nome = normalizar(usuario ? usuario.value.trim() : '');
+            const nome = normalizar(usuario ? usuario.value.trim() : (lista.dataset.usuario || ''));
             const valor = normalizar(s);
             if (!valor) return false;
             if (nome.length < 3) return true;

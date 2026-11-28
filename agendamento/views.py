@@ -1,13 +1,13 @@
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import AuthenticationForm
-from django.db.models import Q
+from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm
+from django.db.models import Count, Q
 from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from .forms import horarios_livres, CadastroBarbeiroForm, CadastroClienteForm, ClienteForms, ServicoForms, AgendamentoForms, UsuarioForms, GaleriaForms
+from .forms import horarios_livres, CadastroBarbeiroForm, CadastroClienteForm, ClienteForms, EditaBarbeiroForm, ServicoForms, AgendamentoForms, UsuarioForms, GaleriaForms
 from .models import Barbeiro, Cliente, Agendamento, Galeria, Servico
 from django.contrib import messages
 from django.http import JsonResponse
@@ -172,6 +172,66 @@ def CadastraBarbeiro(request):
                 form = CadastroBarbeiroForm()
         context = {'form':form}
         return render (request, 'cadastrobarbeiro.html', context )
+
+@gerente_required
+def GerenciaBarbeiros(request):
+        barbeiros = (Barbeiro.objects.select_related('usuario')
+                     .annotate(total_agendamentos=Count('agendamentos'))
+                     .order_by('nome'))
+        return render(request, 'gerenciabarbeiros.html', {'barbeiros': barbeiros})
+
+
+@gerente_required
+def EditaBarbeiro(request, pk):
+        barbeiro = get_object_or_404(Barbeiro.objects.select_related('usuario'), pk=pk)
+        if request.method == 'POST':
+                form = EditaBarbeiroForm(request.POST, instance=barbeiro)
+                if form.is_valid():
+                        form.save()
+                        messages.success(request, f'Dados de {barbeiro.nome} atualizados.')
+                        return redirect('GerenciaBarbeiros')
+                messages.error(request, 'Revise os campos destacados e tente novamente.')
+        else:
+                form = EditaBarbeiroForm(instance=barbeiro)
+        return render(request, 'editabarbeiro.html', {'form': form, 'barbeiro': barbeiro})
+
+
+@gerente_required
+def SenhaBarbeiro(request, pk):
+        """Gerente define uma nova senha para o barbeiro (sem precisar da senha atual)."""
+        barbeiro = get_object_or_404(Barbeiro.objects.select_related('usuario'), pk=pk)
+        if request.method == 'POST':
+                form = SetPasswordForm(barbeiro.usuario, request.POST)
+                if form.is_valid():
+                        form.save()
+                        messages.success(request, f'Senha de {barbeiro.nome} alterada. Passe a nova senha ao barbeiro.')
+                        return redirect('GerenciaBarbeiros')
+                messages.error(request, 'Revise os campos destacados e tente novamente.')
+        else:
+                form = SetPasswordForm(barbeiro.usuario)
+        return render(request, 'senhabarbeiro.html', {'form': form, 'barbeiro': barbeiro})
+
+
+@gerente_required
+@require_POST
+def ExcluiBarbeiro(request, pk):
+        """Remove login, perfil e fotos da galeria. Barbeiro com agendamentos não pode ser excluído (PROTECT)."""
+        barbeiro = get_object_or_404(Barbeiro.objects.select_related('usuario'), pk=pk)
+        if barbeiro.agendamentos.exists():
+                messages.error(request, f'{barbeiro.nome} possui agendamentos registrados e não pode ser excluído, para não perder o histórico de atendimentos.')
+                return redirect('GerenciaBarbeiros')
+
+        nome = barbeiro.nome
+        fotos = list(barbeiro.fotos_serviços.all())
+        with transaction.atomic():
+                for foto in fotos:
+                        foto.delete()
+                barbeiro.usuario.delete()  # CASCADE apaga o perfil de barbeiro
+        for foto in fotos:
+                foto.foto.delete(save=False)
+        messages.success(request, f'Barbeiro {nome} excluído.')
+        return redirect('GerenciaBarbeiros')
+
 
 @gerente_required
 def CadastraServico(request):

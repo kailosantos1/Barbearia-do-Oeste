@@ -25,7 +25,7 @@ from .models import Agendamento, Barbeiro, Cliente, Galeria, Servico, Usuario
 # Rotas restritas por perfil: (urls, mensagem de login, mensagem de acesso negado)
 URLS_DE_BARBEIRO = ['dashboard_barbeiro', 'CadastraGaleria']
 URLS_DA_EQUIPE = ['ConsultaClientes', 'ConsultaAgendamentos']
-URLS_DE_GERENTE = ['dashboard_gerente', 'CadastraBarbeiro', 'CadastraUsuario', 'CadastraServico', 'GerenciaServicos']
+URLS_DE_GERENTE = ['dashboard_gerente', 'GerenciaBarbeiros', 'CadastraBarbeiro', 'CadastraUsuario', 'CadastraServico', 'GerenciaServicos']
 
 GRUPOS = [
         (URLS_DE_BARBEIRO, 'Faça login como barbeiro', 'exclusiva para barbeiros'),
@@ -940,7 +940,7 @@ class NavbarTests(TestCase):
         def test_itens_do_menu_por_perfil_com_painel_primeiro(self):
                 casos = [
                         (None, ['Início', 'Serviços', 'Galeria', 'Entrar', 'Cadastrar']),
-                        ('GERENTE', ['Painel gerencial', 'Cadastrar barbeiro', 'Gerenciar serviços', 'Clientes', 'Galeria', 'Sair']),
+                        ('GERENTE', ['Painel gerencial', 'Barbeiros', 'Gerenciar serviços', 'Clientes', 'Galeria', 'Sair']),
                         ('BARBEIRO', ['Painel do barbeiro', 'Atendimentos', 'Publicar foto', 'Galeria', 'Sair']),
                         ('CLIENTE', ['Dashboard', 'Meus agendamentos', 'Serviços', 'Galeria', 'Sair']),
                 ]
@@ -1122,3 +1122,86 @@ class HorariosDisponiveisTests(TestCase):
                 self.assertIn('dataset.apiHorarios', script)
                 self.assertIn("addEventListener('change', atualizar)", script)
                 self.assertIn('Nenhum horário disponível para esta data', script)
+
+
+class GerenciaBarbeirosTests(TestCase):
+        def setUp(self):
+                self.gerente = Usuario.objects.create_user('gerente', password='senha-forte-123', tipo_usuario='GERENTE')
+                usuario = Usuario.objects.create_user('joao', password='senha-forte-123', tipo_usuario='BARBEIRO')
+                self.barbeiro = Barbeiro.objects.create(usuario=usuario, nome='João', telefone='49999990000', especialidade='CABELO')
+                outro = Usuario.objects.create_user('pedro', password='senha-forte-123', tipo_usuario='BARBEIRO')
+                self.outro = Barbeiro.objects.create(usuario=outro, nome='Pedro', telefone='49988880000', especialidade='BARBA')
+                self.client.force_login(self.gerente)
+
+        def test_lista_mostra_barbeiros_e_acoes(self):
+                response = self.client.get(reverse('GerenciaBarbeiros'))
+                self.assertContains(response, 'João')
+                self.assertContains(response, reverse('EditaBarbeiro', args=[self.barbeiro.pk]))
+                self.assertContains(response, reverse('SenhaBarbeiro', args=[self.barbeiro.pk]))
+                self.assertContains(response, reverse('ExcluiBarbeiro', args=[self.barbeiro.pk]))
+
+        def test_barbeiro_nao_acessa_gerenciamento(self):
+                self.client.force_login(self.barbeiro.usuario)
+                for url in [reverse('EditaBarbeiro', args=[self.outro.pk]), reverse('SenhaBarbeiro', args=[self.outro.pk])]:
+                        self.assertRedirects(self.client.get(url), reverse('dashboard_barbeiro'))
+                self.client.post(reverse('ExcluiBarbeiro', args=[self.outro.pk]))
+                self.assertTrue(Barbeiro.objects.filter(pk=self.outro.pk).exists())
+
+        def test_edita_dados_e_login(self):
+                response = self.client.post(reverse('EditaBarbeiro', args=[self.barbeiro.pk]), {
+                        'nome': 'João Silva', 'telefone': '(49) 97777-0000', 'especialidade': 'BARBA', 'username': 'joaosilva'})
+                self.assertRedirects(response, reverse('GerenciaBarbeiros'))
+                self.barbeiro.refresh_from_db()
+                self.barbeiro.usuario.refresh_from_db()
+                self.assertEqual((self.barbeiro.nome, self.barbeiro.telefone, self.barbeiro.especialidade), ('João Silva', '49977770000', 'BARBA'))
+                self.assertEqual(self.barbeiro.usuario.username, 'joaosilva')
+
+        def test_edicao_rejeita_login_e_telefone_de_outro(self):
+                response = self.client.post(reverse('EditaBarbeiro', args=[self.barbeiro.pk]), {
+                        'nome': 'João', 'telefone': '49988880000', 'especialidade': 'CABELO', 'username': 'PEDRO'})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'Já existe um usuário com este login.')
+                self.assertContains(response, 'Já existe um barbeiro com este telefone.')
+                self.barbeiro.usuario.refresh_from_db()
+                self.assertEqual(self.barbeiro.usuario.username, 'joao')
+
+        def test_edicao_mantendo_mesmos_dados_e_valida(self):
+                response = self.client.post(reverse('EditaBarbeiro', args=[self.barbeiro.pk]), {
+                        'nome': 'João', 'telefone': '49999990000', 'especialidade': 'CABELO', 'username': 'joao'})
+                self.assertRedirects(response, reverse('GerenciaBarbeiros'))
+
+        def test_redefine_senha(self):
+                response = self.client.post(reverse('SenhaBarbeiro', args=[self.barbeiro.pk]), {
+                        'new_password1': 'Navalha#2026', 'new_password2': 'Navalha#2026'})
+                self.assertRedirects(response, reverse('GerenciaBarbeiros'))
+                self.barbeiro.usuario.refresh_from_db()
+                self.assertTrue(self.barbeiro.usuario.check_password('Navalha#2026'))
+                self.client.force_login(self.gerente)  # sessão do gerente continua válida
+
+        def test_senha_fraca_e_rejeitada(self):
+                response = self.client.post(reverse('SenhaBarbeiro', args=[self.barbeiro.pk]), {
+                        'new_password1': '12345678', 'new_password2': '12345678'})
+                self.assertEqual(response.status_code, 200)
+                self.barbeiro.usuario.refresh_from_db()
+                self.assertTrue(self.barbeiro.usuario.check_password('senha-forte-123'))
+
+        def test_exclui_barbeiro_sem_agendamentos(self):
+                usuario_pk = self.barbeiro.usuario_id
+                response = self.client.post(reverse('ExcluiBarbeiro', args=[self.barbeiro.pk]))
+                self.assertRedirects(response, reverse('GerenciaBarbeiros'))
+                self.assertFalse(Barbeiro.objects.filter(pk=self.barbeiro.pk).exists())
+                self.assertFalse(Usuario.objects.filter(pk=usuario_pk).exists())
+
+        def test_exclusao_exige_post(self):
+                self.assertEqual(self.client.get(reverse('ExcluiBarbeiro', args=[self.barbeiro.pk])).status_code, 405)
+
+        def test_nao_exclui_barbeiro_com_agendamentos(self):
+                cli_user = Usuario.objects.create_user('cli', password='senha-forte-123', tipo_usuario='CLIENTE')
+                cliente = Cliente.objects.create(usuario=cli_user, cpf='12345678901', nome='Cli', telefone='49911110000',
+                                                 email='cli@exemplo.com', faixa_etaria='ADULTO', sexo='MASCULINO')
+                servico = Servico.objects.create(tipo='Corte', duracao=30, preco=Decimal('40'))
+                Agendamento.objects.create(cliente=cliente, barbeiro=self.barbeiro, servico=servico,
+                                           data_agendamento=datetime.date(2030, 1, 10), horario=datetime.time(9, 0), valor_total=Decimal('40'))
+                response = self.client.post(reverse('ExcluiBarbeiro', args=[self.barbeiro.pk]), follow=True)
+                self.assertTrue(Barbeiro.objects.filter(pk=self.barbeiro.pk).exists())
+                self.assertContains(response, 'não pode ser excluído')

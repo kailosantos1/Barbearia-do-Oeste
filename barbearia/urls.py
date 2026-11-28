@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
-from agendamento.views import horarios_disponiveis, AlternaServico, CancelarAgendamento, ConcluirAgendamento, meus_agendamentos, EditaServico, GerenciaServicos, CadastraAgendamento, CadastraBarbeiro, CadastraCliente, CadastraGaleria, CadastraServico, CadastraUsuario, ConsultaAgendamentos, ConsultaClientes, ExcluiGaleria, ListaGaleria, dashboard, dashboard_barbeiro, dashboard_gerente, index, login_cliente, logout_cliente, servicos
+from agendamento.views import horarios_disponiveis, AlternaServico, CancelarAgendamento, ConcluirAgendamento, meus_agendamentos, EditaServico, GerenciaServicos, CadastraAgendamento, CadastraBarbeiro, CadastraCliente, CadastraGaleria, CadastraServico, CadastraUsuario, ConsultaAgendamentos, EditaBarbeiro, ExcluiBarbeiro, GerenciaBarbeiros, SenhaBarbeiro, ConsultaClientes, ExcluiGaleria, ListaGaleria, dashboard, dashboard_barbeiro, dashboard_gerente, index, login_cliente, logout_cliente, servicos
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -17,6 +17,10 @@ urlpatterns = [
     path('dashboard/', dashboard, name='dashboard'),
     path('dashboard/barbeiro/', dashboard_barbeiro, name='dashboard_barbeiro'),
     path('dashboard/gerente/', dashboard_gerente, name='dashboard_gerente'),
+    path('barbeiros/', GerenciaBarbeiros, name='GerenciaBarbeiros'),
+    path('barbeiros/<int:pk>/editar/', EditaBarbeiro, name='EditaBarbeiro'),
+    path('barbeiros/<int:pk>/senha/', SenhaBarbeiro, name='SenhaBarbeiro'),
+    path('barbeiros/<int:pk>/excluir/', ExcluiBarbeiro, name='ExcluiBarbeiro'),
     path('CadastraBarbeiro/', CadastraBarbeiro, name='CadastraBarbeiro'),
     path('CadastraServico/', CadastraServico, name='CadastraServico'),
     path('CadastraAgendamento/', CadastraAgendamento, name='CadastraAgendamento'),

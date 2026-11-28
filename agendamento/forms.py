@@ -2,6 +2,7 @@ from datetime import datetime, time, timedelta
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -90,6 +91,44 @@ class CadastroBarbeiroForm(UserCreationForm):
                                         especialidade=self.cleaned_data['especialidade'],
                               )
                     return usuario
+
+class EditaBarbeiroForm(forms.ModelForm):
+          """Gerente edita o perfil e o login do barbeiro (a senha é trocada em tela própria)."""
+
+          username = forms.CharField(label='Nome de usuário (login)', max_length=150)
+          telefone = forms.CharField(label='Telefone', max_length=15, widget=forms.TextInput(attrs={'placeholder': '(49) 99999-0000'}))
+
+          class Meta:
+                    model = Barbeiro
+                    fields = ['nome', 'telefone', 'especialidade']
+
+          def __init__(self, *args, **kwargs):
+                    super().__init__(*args, **kwargs)
+                    self.fields['username'].initial = self.instance.usuario.username
+                    self.order_fields(['nome', 'telefone', 'especialidade', 'username'])
+
+          def clean_username(self):
+                    username = self.cleaned_data['username'].strip()
+                    UnicodeUsernameValidator()(username)
+                    if Usuario.objects.filter(username__iexact=username).exclude(pk=self.instance.usuario_id).exists():
+                              raise forms.ValidationError('Já existe um usuário com este login.')
+                    return username
+
+          def clean_telefone(self):
+                    telefone = ''.join(filter(str.isdigit, self.cleaned_data['telefone']))
+                    if not 10 <= len(telefone) <= 13:
+                              raise forms.ValidationError('Informe DDD + número (10 a 13 dígitos).')
+                    if Barbeiro.objects.filter(telefone=telefone).exclude(pk=self.instance.pk).exists():
+                              raise forms.ValidationError('Já existe um barbeiro com este telefone.')
+                    return telefone
+
+          def save(self, commit=True):
+                    with transaction.atomic():
+                              barbeiro = super().save(commit=commit)
+                              if commit:
+                                        barbeiro.usuario.username = self.cleaned_data['username']
+                                        barbeiro.usuario.save(update_fields=['username'])
+                    return barbeiro
 
 class ServicoForms(forms.ModelForm):
           class Meta:

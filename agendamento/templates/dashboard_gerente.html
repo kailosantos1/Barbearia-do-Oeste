@@ -33,7 +33,10 @@
                     <div class="icon-box mb-3" aria-hidden="true">💈</div>
                     <h2 class="h5 fw-bold">Equipe</h2>
                     <p class="text-secondary">Cadastre um barbeiro com login e perfil numa única etapa.</p>
-                    <a class="btn btn-gold fw-semibold align-self-start mt-auto" href="{% url 'CadastraBarbeiro' %}">Cadastrar barbeiro</a>
+                    <div class="d-flex gap-2 mt-auto">
+                        <a class="btn btn-gold fw-semibold" href="{% url 'GerenciaBarbeiros' %}">Gerenciar barbeiros</a>
+                        <a class="btn btn-outline-dark" href="{% url 'CadastraBarbeiro' %}">Novo</a>
+                    </div>
                 </section>
             </div>
             <div class="col-md-4">
@@ -66,7 +69,10 @@
         </section>
 
         <section class="card panel-card p-4">
-            <h2 class="h4 fw-bold mb-3">Barbeiros da equipe</h2>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h4 fw-bold mb-0">Barbeiros da equipe</h2>
+                <a class="btn btn-sm btn-outline-dark" href="{% url 'GerenciaBarbeiros' %}">Gerenciar</a>
+            </div>
             {% if barbeiros %}
             <div class="table-responsive">
                 <table class="table align-middle mb-0">

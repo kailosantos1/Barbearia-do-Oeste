@@ -19,7 +19,7 @@ Superusuário é tratado como gerente (mesma regra de views.painel_do_usuario).
             {% else %}
                 {% if user.is_superuser or user.tipo_usuario == 'GERENTE' %}
                     <a class="nav-link" href="{% url 'dashboard_gerente' %}">Painel gerencial</a>
-                    <a class="nav-link" href="{% url 'CadastraBarbeiro' %}">Cadastrar barbeiro</a>
+                    <a class="nav-link" href="{% url 'GerenciaBarbeiros' %}">Barbeiros</a>
                     <a class="nav-link" href="{% url 'GerenciaServicos' %}">Gerenciar serviços</a>
                     <a class="nav-link" href="{% url 'ConsultaClientes' %}">Clientes</a>
                 {% elif user.tipo_usuario == 'BARBEIRO' %}
