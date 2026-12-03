@@ -2,7 +2,15 @@
 Menu por perfil. Com login, o painel do usuário é sempre o primeiro item e também o destino do logo.
 Superusuário é tratado como gerente (mesma regra de views.painel_do_usuario).
 {% endcomment %}
-{% if not user.is_authenticated %}{% url 'index' as url_inicio %}{% elif user.is_superuser or user.tipo_usuario == 'GERENTE' %}{% url 'dashboard_gerente' as url_inicio %}{% elif user.tipo_usuario == 'BARBEIRO' %}{% url 'dashboard_barbeiro' as url_inicio %}{% else %}{% url 'dashboard' as url_inicio %}{% endif %}
+{% if not user.is_authenticated %}
+    {% url 'index' as url_inicio %}
+{% elif user.is_superuser or user.tipo_usuario == 'GERENTE' %}
+    {% url 'dashboard_gerente' as url_inicio %}
+{% elif user.tipo_usuario == 'BARBEIRO' %}
+    {% url 'dashboard_barbeiro' as url_inicio %}
+{% else %}
+    {% url 'dashboard' as url_inicio %}
+{% endif %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark navbar-profissional px-3 py-3" aria-label="Navegação principal">
     <a class="navbar-brand" href="{{ url_inicio }}">Barbearia do Oeste</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal" aria-controls="navbarPrincipal" aria-expanded="false" aria-label="Alternar navegação">

@@ -2,12 +2,37 @@
 <html lang="pt-br">
 <head>
     {% load django_bootstrap5 %}
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Clientes | Barbearia do Oeste</title>
     {% bootstrap_css %}
     <style>
-        :root { --ink:#101820; --gold:#f6bd38; --paper:#f8f6f1; } body { background:var(--paper); color:var(--ink); }.navbar-profissional { background:var(--ink); }.panel-card { border:0;border-radius:1rem;box-shadow:0 .6rem 1.5rem rgba(16,24,32,.08); }
-        .contador { background:#fff3cc; color:var(--ink); font-variant-numeric:tabular-nums; }
+        :root {
+            --ink: #101820;
+            --gold: #f6bd38;
+            --paper: #f8f6f1;
+        }
+
+        body {
+            background: var(--paper);
+            color: var(--ink);
+        }
+
+        .navbar-profissional {
+            background: var(--ink);
+        }
+
+        .panel-card {
+            border: 0;
+            border-radius: 1rem;
+            box-shadow: 0 .6rem 1.5rem rgba(16, 24, 32, .08);
+        }
+
+        .contador {
+            background: #fff3cc;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
     </style>
 </head>
 <body>
@@ -23,11 +48,22 @@
             {% if clientes %}
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
-                    <thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">CPF</th><th scope="col">Faixa etária / Sexo</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th scope="col">Nome</th>
+                            <th scope="col">Telefone</th>
+                            <th scope="col">E-mail</th>
+                            <th scope="col">CPF</th>
+                            <th scope="col">Faixa etária / Sexo</th>
+                        </tr>
+                    </thead>
                     <tbody>
                         {% for cliente in clientes %}
                         <tr>
-                            <td><span class="fw-semibold">{{ cliente.nome }}</span><div class="small text-secondary">@{{ cliente.usuario.username }}</div></td>
+                            <td>
+                                <span class="fw-semibold">{{ cliente.nome }}</span>
+                                <div class="small text-secondary">@{{ cliente.usuario.username }}</div>
+                            </td>
                             <td class="text-nowrap">{{ cliente.telefone }}</td>
                             <td><a class="link-dark" href="mailto:{{ cliente.email }}">{{ cliente.email }}</a></td>
                             <td class="text-nowrap">{{ cliente.cpf }}</td>

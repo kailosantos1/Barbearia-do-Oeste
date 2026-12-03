@@ -2,16 +2,73 @@
 <html lang="pt-br">
 <head>
     {% load django_bootstrap5 %}
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Painel gerencial | Barbearia do Oeste</title>
     {% bootstrap_css %}
     <style>
-        :root { --ink:#101820; --gold:#f6bd38; --paper:#f8f6f1; } body { background:var(--paper); color:var(--ink); }.navbar-profissional { background:var(--ink); }.welcome { border-radius:1.25rem; color:#fff; background:radial-gradient(circle at 90% 15%,rgba(246,189,56,.34),transparent 18rem),linear-gradient(120deg,#101820,#263846); }.panel-card { border:0;border-radius:1rem;box-shadow:0 .6rem 1.5rem rgba(16,24,32,.08); }.icon-box { width:3rem;height:3rem;display:grid;place-items:center;border-radius:.8rem;background:#fff3cc;font-size:1.35rem; }.btn-gold { background:var(--gold);border-color:var(--gold);color:var(--ink); }.btn-gold:hover { background:#dfaa2f;border-color:#dfaa2f;color:var(--ink); }
-        .stat-valor { font-size:2rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+        :root {
+            --ink: #101820;
+            --gold: #f6bd38;
+            --paper: #f8f6f1;
+        }
+
+        body {
+            background: var(--paper);
+            color: var(--ink);
+        }
+
+        .navbar-profissional {
+            background: var(--ink);
+        }
+
+        .welcome {
+            border-radius: 1.25rem;
+            color: #fff;
+            background:
+                radial-gradient(circle at 90% 15%, rgba(246, 189, 56, .34), transparent 18rem),
+                linear-gradient(120deg, #101820, #263846);
+        }
+
+        .panel-card {
+            border: 0;
+            border-radius: 1rem;
+            box-shadow: 0 .6rem 1.5rem rgba(16, 24, 32, .08);
+        }
+
+        .icon-box {
+            width: 3rem;
+            height: 3rem;
+            display: grid;
+            place-items: center;
+            border-radius: .8rem;
+            background: #fff3cc;
+            font-size: 1.35rem;
+        }
+
+        .btn-gold {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: var(--ink);
+        }
+
+        .btn-gold:hover {
+            background: #dfaa2f;
+            border-color: #dfaa2f;
+            color: var(--ink);
+        }
+
+        .stat-valor {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
     </style>
 </head>
 <body>
     {% include 'includes/navbar.html' %}
+
     <main class="container py-4 py-md-5">
         {% bootstrap_messages %}
         <section class="welcome p-4 p-md-5 mb-4">
@@ -21,10 +78,30 @@
         </section>
 
         <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
-            <div class="col"><section class="card panel-card p-3 h-100"><div class="stat-valor">{{ barbeiros|length }}</div><div class="small text-secondary mt-1">Barbeiros</div></section></div>
-            <div class="col"><section class="card panel-card p-3 h-100"><div class="stat-valor">{{ total_servicos_ativos }}</div><div class="small text-secondary mt-1">Serviços ativos</div></section></div>
-            <div class="col"><section class="card panel-card p-3 h-100"><div class="stat-valor">{{ total_clientes }}</div><div class="small text-secondary mt-1">Clientes</div></section></div>
-            <div class="col"><a class="card panel-card p-3 h-100 text-reset text-decoration-none" href="{% url 'ConsultaAgendamentos' %}"><div class="stat-valor">{{ total_agendamentos_futuros }}</div><div class="small text-secondary mt-1">Agendamentos futuros <span aria-hidden="true">→</span></div></a></div>
+            <div class="col">
+                <section class="card panel-card p-3 h-100">
+                    <div class="stat-valor">{{ barbeiros|length }}</div>
+                    <div class="small text-secondary mt-1">Barbeiros</div>
+                </section>
+            </div>
+            <div class="col">
+                <section class="card panel-card p-3 h-100">
+                    <div class="stat-valor">{{ total_servicos_ativos }}</div>
+                    <div class="small text-secondary mt-1">Serviços ativos</div>
+                </section>
+            </div>
+            <div class="col">
+                <section class="card panel-card p-3 h-100">
+                    <div class="stat-valor">{{ total_clientes }}</div>
+                    <div class="small text-secondary mt-1">Clientes</div>
+                </section>
+            </div>
+            <div class="col">
+                <a class="card panel-card p-3 h-100 text-reset text-decoration-none" href="{% url 'ConsultaAgendamentos' %}">
+                    <div class="stat-valor">{{ total_agendamentos_futuros }}</div>
+                    <div class="small text-secondary mt-1">Agendamentos futuros <span aria-hidden="true">→</span></div>
+                </a>
+            </div>
         </div>
 
         <div class="row g-4 mb-4">
@@ -74,26 +151,36 @@
                 <a class="btn btn-sm btn-outline-dark" href="{% url 'GerenciaBarbeiros' %}">Gerenciar</a>
             </div>
             {% if barbeiros %}
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead><tr><th>Nome</th><th>Login</th><th>Telefone</th><th>Especialidade</th></tr></thead>
-                    <tbody>
-                        {% for barbeiro in barbeiros %}
-                        <tr>
-                            <td class="fw-semibold">{{ barbeiro.nome }}</td>
-                            <td>{{ barbeiro.usuario.username }}</td>
-                            <td>{{ barbeiro.telefone }}</td>
-                            <td>{{ barbeiro.get_especialidade_display }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Login</th>
+                                <th>Telefone</th>
+                                <th>Especialidade</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for barbeiro in barbeiros %}
+                                <tr>
+                                    <td class="fw-semibold">{{ barbeiro.nome }}</td>
+                                    <td>{{ barbeiro.usuario.username }}</td>
+                                    <td>{{ barbeiro.telefone }}</td>
+                                    <td>{{ barbeiro.get_especialidade_display }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             {% else %}
-            <p class="text-secondary mb-0">Nenhum barbeiro cadastrado ainda. <a class="link-dark fw-semibold" href="{% url 'CadastraBarbeiro' %}">Cadastrar o primeiro</a>.</p>
+                <p class="text-secondary mb-0">
+                    Nenhum barbeiro cadastrado ainda. <a class="link-dark fw-semibold" href="{% url 'CadastraBarbeiro' %}">Cadastrar o primeiro</a>.
+                </p>
             {% endif %}
         </section>
     </main>
+
     {% bootstrap_javascript %}
 </body>
 </html>
